@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>Portal Ana Facó 2026</title>
+    <style>
+        :root { --neon-blue: #00f3ff; --neon-pink: #ff00e6; --bg-dark: #0a0a0c; }
+        /* Bloqueia seleção de texto pelo mouse */
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+        
+        body { background: var(--bg-dark); color: white; display: flex; flex-direction: column; align-items: center; min-height: 100vh; overflow-x: hidden; }
+        
+        header { width: 100%; text-align: center; padding: 10px; border-bottom: 2px solid var(--neon-blue); box-shadow: 0 0 10px var(--neon-blue); background: rgba(0,0,0,0.9); flex-shrink: 0; }
+        header img { width: 45px; border-radius: 8px; margin-bottom: 2px; box-shadow: 0 0 5px var(--neon-blue); }
+        header h1 { font-size: 1.1rem; color: var(--neon-blue); }
+        header p { font-size: 0.75rem; color: #ccc; }
+        
+        .screen { display: none; width: 100%; max-width: 500px; padding: 10px; flex-direction: column; flex-grow: 1; overflow-y: auto; }
+        .screen.active { display: flex; animation: fadeIn 0.3s; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+        
+        /* Permite digitar apenas aqui */
+        input { width: 100%; padding: 12px; margin: 5px 0 15px; background: transparent; border: 2px solid var(--neon-blue); color: white; border-radius: 8px; text-align: center; font-size: 1.1rem; user-select: text; -webkit-user-select: text; }
+        
+        .btn { width: 100%; padding: 10px; border: 1px solid var(--neon-pink); background: rgba(255,0,230,0.05); color: white; border-radius: 8px; font-weight: bold; cursor: pointer; margin-bottom: 8px; text-transform: uppercase; font-size: 0.85rem; transition: 0.2s; }
+        .btn:active { transform: scale(0.97); }
+        .btn.correct { background: #39ff14 !important; color: black !important; border-color: #39ff14 !important; box-shadow: 0 0 10px #39ff14; }
+        .btn.wrong { background: #ff003c !important; color: white !important; border-color: #ff003c !important; box-shadow: 0 0 10px #ff003c; }
+        
+        .menu-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
+        .menu-grid button:last-child { grid-column: 1 / -1; background: rgba(0, 243, 255, 0.1); border-color: var(--neon-blue); }
+        
+        .quiz-top-bar { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #333; padding-bottom: 8px; margin-bottom: 12px; }
+        .timer-text { font-size: 1.3rem; font-weight: bold; color: var(--neon-blue); }
+        .progress-text { font-size: 1rem; font-weight: bold; color: var(--neon-pink); }
+        
+        #question-text { font-size: 1.05rem; text-align: center; margin-bottom: 15px; font-weight: bold; min-height: 50px; }
+        .score-box { font-size: 3.5rem; text-align: center; color: var(--neon-blue); margin: 15px 0; text-shadow: 0 0 15px var(--neon-blue); }
+        
+        #dino-wrapper { position: relative; width: 100%; max-width: 250px; aspect-ratio: 4/3; margin: 0 auto 15px; border: 2px solid var(--neon-blue); border-radius: 8px; background-color: #000; overflow: hidden; box-shadow: 0 0 15px rgba(0, 243, 255, 0.3); }
+        #hologram-container { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; background-color: #000; display: flex; justify-content: center; align-items: center; }
+        #dino-grid { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 2; display: grid; grid-template-columns: repeat(5, 1fr); grid-template-rows: repeat(4, 1fr); }
+        
+        .piece { background-color: #1a1a1a; border: 1px solid #000; transition: all 0.5s ease; position: relative; }
+        .piece::after { content: attr(data-num); position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: #333; font-size: 0.7rem; font-weight: bold; }
+        .piece.revealed { opacity: 0; visibility: hidden; transform: scale(0.8); }
+        
+        #dino-info { display: none; text-align: center; background: rgba(57, 255, 20, 0.1); border: 1px solid #39ff14; padding: 12px; border-radius: 8px; margin-bottom: 15px; color: #39ff14; font-size: 0.95rem; }
+    </style>
+</head>
+<body oncontextmenu="return false;" onselectstart="return false;" ondragstart="return false;" oncopy="return false;">
+
+<header>
+    <img src="https://i.postimg.cc/sBm64nrV/logotipo-Ana-Faco.jpg" alt="Logo">
+    <h1>ESCOLA ANA FACÓ</h1>
+    <p>Desafio Holográfico 1º Ano</p>
+</header>
+
+<div id="screen-start" class="screen active">
+    <input type="text" id="player-name" placeholder="Digite seu Nome e Turma">
+    <div class="menu-grid" id="menu-buttons"></div>
+</div>
+
+<div id="screen-quiz" class="screen">
+    <div class="quiz-top-bar">
+        <button class="btn" style="width: auto; padding: 5px 12px; border-color: gray; color: white; margin: 0; font-size: 0.75rem;" onclick="voltarAoMenu()">🔙 Sair</button>
+        <div id="progress-text" class="progress-text">1/20</div>
+        <div id="timer-text" class="timer-text">20s</div>
+    </div>
+    
+    <div id="dino-wrapper">
+        <div id="hologram-container"></div>
+        <div id="dino-grid"></div>
+    </div>
+
+    <div id="question-text"></div>
+    <div id="options-container"></div>
+</div>
+
+<div id="screen-result" class="screen">
+    <h2 style="text-align: center; font-size: 1.5rem; color: var(--neon-blue);">DADOS DECODIFICADOS!</h2>
+    <div id="score-display" class="score-box">0/20</div>
+    
+    <div id="dino-info">
+        <h3>📊 <span id="dino-nome"></span></h3>
+        <p><strong>Descrição:</strong> Módulo de dados técnicos da disciplina.</p>
+        <p><strong>Status:</strong> Decodificação Completa.</p>
+    </div>
+
+    <button class="btn" style="margin-top: 15px;" onclick="voltarAoMenu()">VOLTAR AO MENU</button>
+</div>
+
+<audio id="audio-bg" loop src="https://cdn.pixabay.com/download/audio/2022/01/18/audio_d0a13f69d2.mp3?filename=tension-103701.mp3"></audio>
+<audio id="audio-correct" src="https://cdn.pixabay.com/download/audio/2021/08/04/audio_0625c1539c.mp3?filename=success-1-6297.mp3"></audio>
+<audio id="audio-wrong" src="https://cdn.pixabay.com/download/audio/2021/08/04/audio_c6ccf3232f.mp3?filename=error-126627.mp3"></audio>
+<audio id="audio-dino" src="https://assets.mixkit.co/active_storage/sfx/120/120-preview.mp3"></audio>
+
+<script>
+    // --- ARMADILHA ANTI-PIRATA DE DOMÍNIO ---
+    const dominioAtual = window.location.hostname;
+    // Se não for o seu computador testando E não for o GitHub, bloqueia tudo!
+    if (dominioAtual !== "" && dominioAtual !== "localhost" && !dominioAtual.includes("github.io")) {
+        document.body.innerHTML = "<div style='display:flex; height:100vh; background:black; color:red; justify-content:center; align-items:center; text-align:center;'><h1>⚠️ CÓPIA PIRATA DETECTADA.<br>USO NÃO AUTORIZADO.</h1></div>";
+        throw new Error("Sistema travado. Pirataria detectada.");
+    }
+
+    // --- BLOQUEIO DE F12 E ATALHOS HACKERS ---
+    document.addEventListener('keydown', function(e) {
+        if(e.keyCode == 123) { e.preventDefault(); return false; } // Bloqueia F12
+        if(e.ctrlKey && e.shiftKey && e.keyCode == 73) { e.preventDefault(); return false; } // Bloqueia Ctrl+Shift+I
+        if(e.ctrlKey && e.keyCode == 85) { e.preventDefault(); return false; } // Bloqueia Ctrl+U
+    });
+
+    const audioBg = document.getElementById('audio-bg');
+    const audioCorrect = document.getElementById('audio-correct');
+    const audioWrong = document.getElementById('audio-wrong');
+    const audioDino = document.getElementById('audio-dino');
+
+    // BANCO DE HOLOGRAMAS (SVG)
+    const hologramaModulos = {
+        "Geografia": { 
+            svg: `<svg viewBox="0 0 400 300" xmlns="http://www.w3.org/2000/svg"><defs><pattern id="g" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0L0 0 0 20" fill="none" stroke="rgba(0,243,255,0.1)" stroke-width="0.5"/></pattern></defs><rect width="100%" height="100%" fill="url(#g)" /><path d="M50,100 L120,80 L150,120 L130,180 L70,200 Z M200,50 L300,70 L350,150 L280,220 L220,180 Z" fill="none" stroke="#00f3ff" stroke-width="2" stroke-dasharray="5 5"/><g stroke="#ff00e6" stroke-width="0.7" opacity="0.6"><line x1="0" y1="150" x2="400" y2="150" /><line x1="200" y1="0" x2="200" y2="300" /><circle cx="200" cy="150" r="140" fill="none"/><circle cx="200" cy="150" r="100" fill="none"/><path d="M0,0L400,300 M0,300L400,0" stroke-width="0.3"/></g><g fill="#39ff14"><circle cx="100" cy="120" r="3"/><text x="110" y="125" font-size="10">ZONE_A</text><circle cx="280" cy="100" r="3"/><text x="290" y="105" font-size="10">DATA_HUB</text></g></svg>`, 
+            nome: "Módulo Cartográfico" 
+        },
+        "Matemática": { 
+            svg: `<svg viewBox="0 0 400 300" xmlns="http://www.w3.org/2000/svg"><rect width="100%" height="100%" fill="#000" /><g stroke="#00f3ff" stroke-width="1.5"><line x1="200" y1="50" x2="200" y2="250"/><line x1="80" y1="150" x2="320" y2="150"/><line x1="120" y1="220" x2="280" y2="80"/></g><path d="M80,150 Q120,50 160,150 T240,150 T320,150" fill="none" stroke="#39ff14" stroke-width="2.5"/><g fill="#ff00e6" font-family="monospace" font-size="12"><text x="20" y="30">f(x,y) = sin(x) * cos(y)</text><text x="250" y="280">lim[x->∞]</text></g></svg>`, 
+            nome: "Módulo Cálculo 3D" 
+        }
+    };
+
+    const hologramaPadrao = {
+        svg: `<svg viewBox="0 0 400 300" xmlns="http://www.w3.org/2000/svg"><defs><pattern id="gridG" width="30" height="30" patternUnits="userSpaceOnUse"><path d="M 30 0 L 0 0 0 30" fill="none" stroke="#00f3ff" stroke-width="0.5" opacity="0.3"/></pattern></defs><rect width="100%" height="100%" fill="url(#gridG)" /><circle cx="200" cy="150" r="100" fill="none" stroke="#ff00e6" stroke-width="2" stroke-dasharray="15 10"/><circle cx="200" cy="150" r="130" fill="none" stroke="#00f3ff" stroke-width="1" opacity="0.5"/><path d="M0,0 L400,300 M400,0 L0,300 M200,0 L200,300 M0,150 L400,150" stroke="#39ff14" stroke-width="1" opacity="0.4"/><rect x="130" y="130" width="140" height="40" fill="#0a0a0c" stroke="#39ff14" stroke-width="1"/><text x="200" y="155" fill="#39ff14" font-size="16" font-weight="bold" text-anchor="middle" font-family="monospace">SYSTEM_OK</text></svg>`,
+        nome: "Módulo Criptográfico Padrão"
+    };
+
+    // BANCO DE QUESTÕES
+    const bancoOnline = {
+        "Português":[{q:"Variação da região geográfica:",o:["Diastrática","Diatópica","Diafásica","Histórica"],c:1},{q:"Função para convencer o receptor:",o:["Poética","Fática","Conativa","Referencial"],c:2},{q:"Marca do Trovadorismo:",o:["Teocentrismo","Antropocentrismo","Cientificismo","Ateísmo"],c:0},{q:"Variação por contexto (formal/informal):",o:["Diatópica","Diastrática","Diafásica","Histórica"],c:2},{q:"Função que testa o canal:",o:["Metalinguística","Fática","Emotiva","Referencial"],c:1},{q:"'Eu lírico' nas Cantigas de Amigo:",o:["Masculino","Feminino","Coletivo","Neutro"],c:1},{q:"Linguagem explicando a linguagem:",o:["Referencial","Fática","Metalinguística","Poética"],c:2},{q:"Cantigas de Escárnio trazem críticas:",o:["Indiretas","Diretas","Amorosas","Religiosas"],c:0},{q:"Variação ligada a classes sociais:",o:["Diastrática","Diatópica","Diafásica","Histórica"],c:0},{q:"Elemento que recebe a mensagem:",o:["Emissor","Canal","Receptor","Código"],c:2},{q:"O Humanismo é um período de:",o:["Transição","Retrocesso","Estagnação","Trevas"],c:0},{q:"Fernão Lopes destaca-se na:",o:["Poesia","Cronologia histórica","Pintura","Escultura"],c:1},{q:"Função emotiva foca no:",o:["Receptor","Código","Emissor","Mensagem"],c:2},{q:"Gênero digital de interação rápida:",o:["E-mail","Chat","Blog","Fórum"],c:1},{q:"Ambiguidade é comum na:",o:["Bula","Publicidade","Dicionário","Leis"],c:1},{q:"Auto da Barca do Inferno é de:",o:["Gil Vicente","Camões","Machado de Assis","Alencar"],c:0},{q:"Escola de Machado de Assis:",o:["Romantismo","Arcadismo","Realismo","Barroco"],c:2},{q:"Sujeito em 'Choveu ontem':",o:["Oculto","Simples","Composto","Inexistente"],c:3},{q:"Plural de cidadão:",o:["Cidadãos","Cidadões","Cidadães","Cidadãoes"],c:0},{q:"Antônimo de efêmero:",o:["Curto","Duradouro","Feio","Rápido"],c:1}],
+        "Matemática":[{q:"O número -5 é dos conjuntos:",o:["Naturais","Inteiros","Irracionais","Positivos"],c:1},{q:"Valor de x em 5x - 20 = 0:",o:["2","4","5","20"],c:1},{q:"Intervalo [2, 5] significa:",o:["Não entram","Só 2","2 e 5 entram","Só 5"],c:2},{q:"Gráfico da função afim:",o:["Parábola","Hipérbole","Reta","Círculo"],c:2},{q:"Coeficiente linear de f(x) = 2x + 8:",o:["2","x","8","0"],c:2},{q:"Resultado de (-3)²:",o:["-9","6","9","-6"],c:2},{q:"Conjunto dos irracionais inclui:",o:["Dízimas","Frações","Raízes não exatas","Zero"],c:2},{q:"Raiz de f(x) = x - 10:",o:["0","10","-10","1"],c:1},{q:"Se f(x) = x², f(-4) é:",o:["-16","8","16","-8"],c:2},{q:"Domínio representa os valores de:",o:["Y","X","Z","Nenhum"],c:1},{q:"União de {1,2} e {2,3}:",o:["{2}","{1,2,3}","{1,3}","{1,2,2,3}"],c:1},{q:"Intersecção busca elementos:",o:["Diferentes","Comuns","Maiores","Menores"],c:1},{q:"Se 'a' em ax+b for positivo:",o:["Decrescente","Constante","Crescente","Nula"],c:2},{q:"O Pi (π) é número:",o:["Racional","Inteiro","Irracional","Natural"],c:2},{q:"Bhaskara resolve equações do:",o:["1º grau","2º grau","3º grau","4º grau"],c:1},{q:"20% de 50 é:",o:["5","10","15","20"],c:1},{q:"Triângulo de lados iguais:",o:["Escaleno","Isósceles","Equilátero","Retângulo"],c:2},{q:"Dobro de 15:",o:["15","30","45","60"],c:1},{q:"10 dividido por 0,5:",o:["5","20","15","0.05"],c:1},{q:"Ângulo reto mede:",o:["45°","180°","90°","360°"],c:2}],
+        "Biologia":[{q:"Teoria da Biogênese por:",o:["Aristóteles","Pasteur","Lamarck","Needham"],c:1},{q:"Síntese de proteínas:",o:["Lisossomo","Ribossomo","Vacúolo","Parede"],c:1},{q:"Célula procarionte:",o:["Tem núcleo","Sem núcleo definido","Mitocôndrias","Cloroplastos"],c:1},{q:"Energia da célula:",o:["Vitamina","ATP","Água","Ferro"],c:1},{q:"Membrana plasmática:",o:["Gordura","Fosfolipídios","Açúcar","DNA"],c:1},{q:"Fotossíntese ocorre nos:",o:["Ribossomos","Cloroplastos","Núcleos","Centríolos"],c:1},{q:"Base exclusiva do RNA:",o:["Timina","Uracila","Guanina","Citosina"],c:1},{q:"Formato do DNA:",o:["Círculo","Dupla hélice","Reta","Triângulo"],c:1},{q:"Abiogênese defendia:",o:["Geração espontânea","Evolução","Deus","ETs"],c:0},{q:"Mitocôndrias têm DNA?",o:["Não","Sim","Só planta","Só animal"],c:1},{q:"Transporte de água é:",o:["Sal","Açúcar","Osmose","Proteína"],c:2},{q:"Citoplasma preenche a célula até o:",o:["Vácuo","Núcleo","Exterior","Cloroplasto"],c:1},{q:"Cromossomos ficam no:",o:["Ribossomo","Núcleo","Lisossomo","Vacúolo"],c:1},{q:"Plantas têm e animais não:",o:["Parede celular","Membrana","Núcleo","Mitocôndria"],c:0},{q:"Respiração celular ocorre na:",o:["Cloroplasto","Mitocôndria","Golgi","Ribossomo"],c:1},{q:"Cor do sangue devido à:",o:["Melanina","Hemoglobina","Clorofila","Adrenalina"],c:1},{q:"Maior órgão humano:",o:["Pele","Fígado","Coração","Cérebro"],c:0},{q:"Célula reprodutora masculina:",o:["Óvulo","Espermatozoide","Neurônio","Glóbulo"],c:1},{q:"Comem só plantas:",o:["Carnívoros","Herbívoros","Onívoros","Detritívoros"],c:1},{q:"Planta libera na fotossíntese:",o:["CO2","Monóxido","Oxigênio","Metano"],c:2}],
+        "Física":[{q:"Massa no SI:",o:["Grama","Quilo (kg)","Tonelada","Libra"],c:1},{q:"72 km/h em m/s:",o:["10","20","30","40"],c:1},{q:"Deslocamento escalar é:",o:["Distância total","Variação da posição","Velocidade","Força"],c:1},{q:"Aceleração no MRU:",o:["Positiva","Negativa","Nula","Variável"],c:2},{q:"1ª Lei de Newton:",o:["Ação/Reação","Inércia","Força","Gravidade"],c:1},{q:"Corpo em repouso tende a:",o:["Mover","Ficar em repouso","Acelerar","Cair"],c:1},{q:"Força peso depende da:",o:["Cor","Massa e gravidade","Velocidade","Volume"],c:1},{q:"Tempo no SI:",o:["Hora","Minuto","Segundo","Dia"],c:2},{q:"Vetor tem valor, direção e:",o:["Tempo","Sentido","Massa","Cor"],c:1},{q:"Queda livre é:",o:["Constante","Acelerado","Repouso","Circular"],c:1},{q:"F = m . a é qual lei?",o:["1ª Lei","2ª Lei de Newton","3ª Lei","Kepler"],c:1},{q:"3ª Lei de Newton:",o:["Inércia","Aceleração","Ação e Reação","Atração"],c:2},{q:"Aceleração no SI:",o:["m/s","m/s²","km/h","km/s"],c:1},{q:"No vácuo, pena e chumbo caem:",o:["Chumbo 1º","Pena 1º","Juntos","Flutuam"],c:2},{q:"Velocímetro mede velocidade:",o:["Média","Instantânea","Nula","Relativa"],c:1},{q:"Velocidade média:",o:["V = d / t","V = m * a","V = f * x","V = 0"],c:0},{q:"Luz na física moderna:",o:["Partícula","Onda e partícula","Som","Ilusão"],c:1},{q:"Atrai ao centro da Terra:",o:["Gravidade","Ímã","Elétrica","Nuclear"],c:0},{q:"Unidade de energia:",o:["Newton","Watt","Joule","Pascal"],c:2},{q:"Fervura da água (mar):",o:["0°C","100°C","50°C","200°C"],c:1}],
+        "Química":[{q:"Modelo de Dalton:",o:["Bola de bilhar","Pudim","Nuvem","Estrela"],c:0},{q:"Partícula negativa:",o:["Próton","Nêutron","Elétron","Núcleo"],c:2},{q:"Ebulição da água pura:",o:["0°C","50°C","100°C","200°C"],c:2},{q:"Água e sal dissolvido:",o:["Heterogênea","Homogênea","Coloide","Impossível"],c:1},{q:"Líquido para sólido:",o:["Vapor","Solidificação","Fusão","Condensação"],c:1},{q:"Símbolo do Ferro:",o:["F","Fe","Fi","Fo"],c:1},{q:"O2 é substância:",o:["Simples","Composta","Mistura","Liga"],c:0},{q:"Isótopos têm mesmo(a):",o:["Massa","Prótons","Nêutrons","Elétrons"],c:1},{q:"Volume e forma fixos:",o:["Líquido","Gasoso","Sólido","Plasma"],c:2},{q:"União de átomos:",o:["Mistura","Molécula","Tabela","Radiação"],c:1},{q:"Rutherford descobriu:",o:["Elétron","Núcleo denso","Órbita","Vácuo"],c:1},{q:"Sólido direto pro gás:",o:["Sublimação","Fusão","Condensação","Ebulição"],c:0},{q:"Número de massa é prótons mais:",o:["Elétrons","Nêutrons","Íons","Quarks"],c:1},{q:"Água e óleo:",o:["Homogênea","Heterogênea","Gasosa","Sólida"],c:1},{q:"Bohr apresentou:",o:["Pudim","Níveis de energia","Bola","Fogo"],c:1},{q:"Fórmula da água:",o:["H2O","CO2","O2","NaCl"],c:0},{q:"Símbolo do Ouro:",o:["O","Or","Au","Ag"],c:2},{q:"pH 7 é:",o:["Ácido","Neutro","Básico","Extremo"],c:1},{q:"Gás mais abundante na Terra:",o:["Oxigênio","Nitrogênio","Hélio","CO2"],c:1},{q:"Carga do nêutron:",o:["Positiva","Neutra","Negativa","Variável"],c:1}],
+        "História":[{q:"Rei com poder absoluto:",o:["Democracia","Absolutismo","Feudalismo","República"],c:1},{q:"Base do Renascimento:",o:["Teocentrismo","Antropocentrismo","Misticismo","Ateísmo"],c:1},{q:"Lutero iniciou:",o:["Inquisição","Reforma Protestante","Cruzada","Revolução"],c:1},{q:"Tordesilhas dividiu mundo entre:",o:["França/Ingl","Portugal/Espanha","EUA/URSS","Itália"],c:1},{q:"A burguesia era formada por:",o:["Nobres","Camponeses","Comerciantes","Clero"],c:2},{q:"Mercantilismo acumulava:",o:["Terras","Metais preciosos","Comida","Armas"],c:1},{q:"Rei Sol da França:",o:["Luís XIV","Luís XVI","Henrique VIII","Carlos V"],c:0},{q:"Prensa de Gutenberg espalhou:",o:["Comida","Livros/Ideias","Doenças","Ouro"],c:1},{q:"Direito Divino vinha de:",o:["Povo","Deus","Papa","Exército"],c:1},{q:"Cabral no Brasil em:",o:["1492","1500","1530","1822"],c:1},{q:"Idade Média, poder nos:",o:["Feudos","Reis","Burgueses","Camponeses"],c:0},{q:"Humanismo valorizava:",o:["Guerra","Capacidade humana","Igreja","Natureza"],c:1},{q:"Navegações buscavam rotas pra:",o:["América","Índias","África","Europa"],c:1},{q:"Pioneiro nas navegações:",o:["Espanha","Inglaterra","Portugal","Holanda"],c:2},{q:"Henrique VIII criou a Igreja:",o:["Ortodoxa","Luterana","Anglicana","Calvinista"],c:2},{q:"Brasil República em:",o:["1500","1889","1822","1988"],c:1},{q:"1º presidente do Brasil:",o:["D. Pedro II","Deodoro da Fonseca","Vargas","Lula"],c:1},{q:"Democracia nasceu na:",o:["Roma","Grécia (Atenas)","Babilônia","Pérsia"],c:1},{q:"Faraós eram do:",o:["Japão","Império Romano","Egito","Astecas"],c:2},{q:"Guerra Fria: EUA vs:",o:["Alemanha","URSS","China","Inglaterra"],c:1}],
+        "Geografia":[{q:"Linha que divide Norte/Sul:",o:["Greenwich","Equador","Câncer","Capricórnio"],c:1},{q:"Projeção deforma área, mantém forma:",o:["Peters","Mercator","Robinson","Plana"],c:1},{q:"Distância até Equador:",o:["Longitude","Latitude","Altitude","Escala"],c:1},{q:"Rotação cria:",o:["O ano","Dias e noites","O verão","Eclipses"],c:1},{q:"Meridiano 0°:",o:["Tordesilhas","Greenwich","Roma","Paris"],c:1},{q:"Cartografia estuda:",o:["Solos","Mapas","Climas","População"],c:1},{q:"Brasil no Hemisfério:",o:["Oriental","Ocidental","Norte","Asiático"],c:1},{q:"Rosa dos Ventos:",o:["Zeniais","Cardeais","Centrais","Laterais"],c:1},{q:"Sol nasce a:",o:["Norte","Oeste","Leste","Sul"],c:2},{q:"GPS usa:",o:["Mar","Satélites","Bússolas","Imã"],c:1},{q:"Estações do ano ocorrem por:",o:["Rotação","Precessão","Translação","Nutação"],c:2},{q:"Escalas grandes (1:100):",o:["Pouco detalhe","Muito detalhe","Países","O mundo"],c:1},{q:"Linhas verticais:",o:["Paralelos","Meridianos","Trópicos","Equador"],c:1},{q:"Mapas distorcem pois a Terra é:",o:["Plana","Esférica","Quadrada","Pequena"],c:1},{q:"Fusos do Brasil:",o:["1","2","3","4"],c:3},{q:"Capital do Brasil:",o:["SP","Brasília","Rio","Bahia"],c:1},{q:"Maior floresta tropical:",o:["Atlântica","Amazônica","Taiga","Congo"],c:1},{q:"Clima do sertão:",o:["Equatorial","Semiárido","Polar","Temperado"],c:1},{q:"Mais populoso:",o:["Europa","América","Ásia","África"],c:2},{q:"Oceano do Brasil:",o:["Pacífico","Atlântico","Índico","Ártico"],c:1}],
+        "Sociologia":[{q:"Estuda relação indivíduo e:",o:["Natureza","Sociedade","Máquina","Religião"],c:1},{q:"Suicídio (Durkheim) é:",o:["Individualismo","Fato Social","Karma","Crime"],c:1},{q:"Luta de Classes é de:",o:["Weber","Marx","Comte","Aristóteles"],c:1},{q:"Ação Social é de:",o:["Durkheim","Weber","Marx","Platão"],c:1},{q:"Positivismo criado por:",o:["Comte","Sócrates","Bauman","Maquiavel"],c:0},{q:"Aprender regras de convívio:",o:["Biologia","Socialização","Urbanização","Hipnose"],c:1},{q:"Família/Escola são:",o:["Militares","Inst. Sociais","Prisões","Bancos"],c:1},{q:"Senso Comum baseia-se em:",o:["Laboratório","Crenças/Tradições","Física","Matemática"],c:1},{q:"Sociologia surge após a Revolução:",o:["Digital","Industrial","1ª Guerra","Russa"],c:1},{q:"Fato Social exerce:",o:["Libertação","Coerção","Paz","Indiferença"],c:1},{q:"Cultura é conjunto de:",o:["Roupas","Hábitos e saberes","Leis","Empresas"],c:1},{q:"Estado moderno tem monopólio da:",o:["Força legítima","Religião","Educação","Agricultura"],c:0},{q:"Julgar cultura como inferior:",o:["Igualdade","Etnocentrismo","Invisibilidade","Globalização"],c:1},{q:"Solidariedade orgânica em:",o:["Indígenas","Soc. Modernas","Feudos","Selva"],c:1},{q:"Motor da história (Marx):",o:["Paz","Luta de classes","Evolução","Religião"],c:1},{q:"Obra de Karl Marx:",o:["República","O Capital","O Príncipe","Utopia"],c:1},{q:"Democracia = poder do:",o:["Povo","Rei","Clero","Exército"],c:0},{q:"Preconceito de cor:",o:["Machismo","Racismo","Etarismo","Xenofobia"],c:1},{q:"Repulsa contra estrangeiros:",o:["Xenofobia","Misoginia","Racismo","Bullying"],c:0},{q:"Trabalhadores (Marx) são o:",o:["Clero","Burguesia","Proletariado","Nobreza"],c:2}],
+        "Filosofia":[{q:"Filosofia significa:",o:["Estudo da alma","Amor à sabedoria","Poder","Verdade"],c:1},{q:"Sócrates usava ironia e:",o:["Maiêutica","Força","Poesia","Matemática"],c:0},{q:"Pensamento mítico pro racional:",o:["Mito/Caos","Mito pro Logos","Tempo/Espaço","Dogma/Fé"],c:1},{q:"Mito da Caverna por:",o:["Aristóteles","Platão","Sócrates","Tales"],c:1},{q:"Foco Pré-socráticos:",o:["Política","Natureza (Physis)","Psicologia","Ética"],c:1},{q:"Conhece-te a ti mesmo:",o:["Sócrates","Pitágoras","Epicuro","Alexandre"],c:0},{q:"Lógica criada por:",o:["Sócrates","Aristóteles","Platão","Parmênides"],c:1},{q:"Sol na Caverna representa:",o:["Cegueira","A verdade","Morte","Ilusão"],c:1},{q:"Tales: origem de tudo:",o:["Terra","Água","Fogo","Ar"],c:1},{q:"Ética reflete sobre:",o:["Planetas","Conduta/Moral","Pintura","Números"],c:1},{q:"Aceito sem questionar:",o:["Logos","Dogma","Experimento","Silogismo"],c:1},{q:"Filósofo 'tudo flui':",o:["Heráclito","Tales","Demócrito","Platão"],c:0},{q:"Escola de Platão:",o:["Liceu","Senado","Academia","Mosteiro"],c:2},{q:"Pensamento racional surge na:",o:["Roma","Grécia","Alemanha","China"],c:1},{q:"Estética foca em:",o:["Arte/Belo","Economia","Ética","Biologia"],c:0},{q:"Pai da psicanálise:",o:["Jung","Freud","Kant","Nietzsche"],c:1},{q:"Penso, logo existo:",o:["Descartes","Hume","Rousseau","Locke"],c:0},{q:"Pólis grega:",o:["Barco","Cidade-Estado","Arma","Deus"],c:1},{q:"Sócrates bebeu:",o:["Veneno (Cicuta)","Água","Chumbo","Vinho"],c:0},{q:"Epistemologia estuda o:",o:["Belo","Conhecimento","Moral","Espaço"],c:1}],
+        "Inglês":[{q:"Verb To Be para 'She':",o:["Am","Are","Is","Be"],c:2},{q:"Caneta:",o:["Pencil","Eraser","Pen","Book"],c:2},{q:"They:",o:["Ele","Ela","Eles / Elas","Nós"],c:2},{q:"Antônimo de Big:",o:["Large","Small","Tall","Fat"],c:1},{q:"Parents:",o:["Parentes","Pais","Primos","Amigos"],c:1},{q:"Amarelo:",o:["Red","Blue","Yellow","Green"],c:2},{q:"Plural de Child:",o:["Childs","Children","Childrens","Childes"],c:1},{q:"Library:",o:["Livraria","Biblioteca","Lab","Cantina"],c:1},{q:"Book:",o:["Mesa","Lápis","Livro","Borracha"],c:2},{q:"Seven:",o:["6","7","8","9"],c:1},{q:"Obrigado:",o:["Please","Sorry","Thank you","Hello"],c:2},{q:"Segunda-feira:",o:["Sunday","Monday","Friday","Saturday"],c:1},{q:"You:",o:["Singular","Plural","Ambos","Animais"],c:2},{q:"What is your name?:",o:["Seu nome","Endereço","Telefone","Signo"],c:0},{q:"I ____ a student.",o:["Is","Am","Are","Be"],c:1},{q:"Dog:",o:["Gato","Pássaro","Cachorro","Cavalo"],c:2},{q:"Eu te amo:",o:["I like you","I love you","I see you","I miss you"],c:1},{q:"Apple:",o:["Banana","Laranja","Maçã","Uva"],c:2},{q:"1, 2, 3:",o:["Two, Four","One, Two, Three","Ten, Nine","First"],c:1},{q:"Despedida formal:",o:["Hello","Good morning","Goodbye","Please"],c:2}],
+        "Arte":[{q:"Arte rupestre:",o:["Grécia","Média","Pré-História","Modernidade"],c:2},{q:"Pirâmides:",o:["Grega","Romana","Egípcia","Inca"],c:2},{q:"Cores Primárias:",o:["Verde/Roxo","Azul/Amarelo/Vermelho","Preto/Branco","Rosa"],c:1},{q:"Vênus de Willendorf:",o:["Morte","Fertilidade","Guerra","Sabedoria"],c:1},{q:"Rosto de lado no Egito:",o:["Proporção","Frontalidade","Perspectiva","Gravidade"],c:1},{q:"Escultura grega:",o:["Perfeição","Deformada","Oculta","Doente"],c:0},{q:"Partenon:",o:["Itália","Grécia","França","Alemanha"],c:1},{q:"Pintura em reboco úmido:",o:["Óleo","Afresco","Mosaico","Aquarela"],c:1},{q:"Coliseu:",o:["Grega","Romana","Bizantina","Egípcia"],c:1},{q:"Ordens: Dórica, Jônica e:",o:["Românica","Gótica","Coríntia","Modernista"],c:2},{q:"Mistura de 2 primárias:",o:["Terciárias","Secundárias","Neutras","Frias"],c:1},{q:"Mosaico (pedrinhas):",o:["Bizantina","Paleolítica","Cubista","Rupestre"],c:0},{q:"Dança é patrimônio:",o:["Material","Imaterial","Natural","Extinto"],c:1},{q:"Pintar rios/campos:",o:["Retrato","Natureza-morta","Paisagem","Abstrato"],c:2},{q:"Pintura é arte:",o:["Plástica/Visual","Cênica","Sonora","Invisível"],c:0},{q:"Pintou Monalisa:",o:["Van Gogh","Da Vinci","Picasso","Dalí"],c:1},{q:"Pintou Abaporu:",o:["Anita","Tarsila","Frida","Clarice"],c:1},{q:"Pedra ou barro:",o:["Gravura","Pintura","Escultura","Fotografia"],c:2},{q:"Tom Jobim:",o:["Salsa","Bossa Nova","Tango","Ópera"],c:1},{q:"Museu do Louvre fica em:",o:["Londres","Nova York","Paris","Roma"],c:2}],
+        "Redação":[{q:"Dissertativo-argumentativo:",o:["Ficção","Defender opinião","Receita","Descrever"],c:1},{q:"Introdução precisa da:",o:["Conclusão","Tese","Bibliografia","Assinatura"],c:1},{q:"Argumento:",o:["Confundir","Convencer","Errar","Pular linha"],c:1},{q:"Coesão usa:",o:["Gírias","Conectivos","Letras","Vírgulas"],c:1},{q:"Competência 1 do ENEM:",o:["História","Matemática","Norma padrão","Política"],c:2},{q:"Desenvolvimento:",o:["Dar tchau","Fundamentar a tese","Mudar tema","Pausar"],c:1},{q:"Intervenção busca:",o:["Resolver","Piorar","Perguntar","Reclamar"],c:0},{q:"Citar filmes:",o:["Plágio","Repertório","Fuga","Contradição"],c:1},{q:"Sem parágrafos:",o:["Moderno","Mal estruturado","Poético","Rápido"],c:1},{q:"Linguagem:",o:["Gírias","Formal","Arcaica","Informal"],c:1},{q:"Falar por cima:",o:["Acertar","Tangenciar","Fugir","Gabaritar"],c:1},{q:"Título no ENEM:",o:["Proibido","Opcional","Obrigatório","Metade da nota"],c:1},{q:"Outro assunto:",o:["Tangenciar","Fuga total","Intertexto","Coesão"],c:1},{q:"Tese é a:",o:["Frase final","Opinião central","Linha","Assinatura"],c:1},{q:"Limite em vestibulares:",o:["15","30","60","100"],c:1},{q:"Manual/receita é:",o:["Narrativo","Injuntivo","Descritivo","Poético"],c:1},{q:"Conta fatos:",o:["Dissertativo","Narrativo","Argumentativo","Científico"],c:1},{q:"Resumo busca:",o:["Aumentar","Sintetizar","Mudar","Opinar"],c:1},{q:"Sentido idêntico:",o:["Antônimos","Homônimos","Sinônimos","Parônimos"],c:2},{q:"Pausas no texto:",o:["Acentuação","Pontuação","Concordância","Crase"],c:1}],
+        "Ed. Física":[{q:"IMC é Índice de:",o:["Músculo","Massa Corporal","Movimento","Idade"],c:1},{q:"Sedentarismo:",o:["Infecção","Doenças Cardíacas","Mental","Nenhuma"],c:1},{q:"Amplitude articular:",o:["Força","Resistência","Flexibilidade","Velocidade"],c:2},{q:"Antes do esforço:",o:["Alongamento forte","Aquecimento","Repouso","Comer"],c:1},{q:"Vôlei/Tênis são de:",o:["Marca","Invasão","Rede/Parede","Combate"],c:2},{q:"Hidratação correta com:",o:["Água","Refrigerante","Café","Nenhum"],c:0},{q:"Droga no esporte:",o:["Suplemento","Doping","Nutrição","Fair Play"],c:1},{q:"Fair Play:",o:["Desrespeito","Jogo Limpo/Respeito","Vitória","Lucro"],c:1},{q:"Futebol/Basquete são de:",o:["Invasão","Marca","Precisão","Rede"],c:0},{q:"Frequência Cardíaca:",o:["Respiração","Batimentos/minuto","Força","Suor"],c:1},{q:"Atividade física melhora:",o:["Física só","Estética só","Física/Mental/Social","Nada"],c:2},{q:"Mudança de direção rápida:",o:["Agilidade","Força","Equilíbrio","Resistência"],c:0},{q:"Maior evento do esporte:",o:["Pan","Copas","Olimpíadas","X Games"],c:2},{q:"Corrida leve/longa:",o:["Anaeróbio","Aeróbio","Alongamento","Parado"],c:1},{q:"Postura errada (celular):",o:["Visão","Coluna vertebral","Audição","Fala"],c:1},{q:"Vôlei de quadra, quantos jogam?",o:["5","6","11","7"],c:1},{q:"Derrubar pinos:",o:["Golfe","Boliche","Beisebol","Tênis"],c:1},{q:"Judô criado no:",o:["China","Japão","Coreia","Tailândia"],c:1},{q:"Maratona olímpica:",o:["100m","São Silvestre","42km (Maratona)","Marcha"],c:2},{q:"Mãos proibidas (só goleiro):",o:["Rugby","Futebol","Vôlei","Handebol"],c:1}],
+        "FPC":[{q:"FPC significa:",o:["Física","Formação Para Cidadania","Foco","Feira"],c:1},{q:"Cidadania exige:",o:["Direitos","Deveres","Direitos e deveres","Privilégios"],c:2},{q:"Lei máxima:",o:["CLT","Constituição 1988","Código","Estatuto"],c:1},{q:"Aceitar diferenças:",o:["Preconceito","Respeito à Diversidade","Xenofobia","Exclusão"],c:1},{q:"Grêmio Estudantil cria:",o:["Protagonismo","Individualismo","Abandono","Lucro"],c:0},{q:"Voto opcional aos:",o:["14 anos","16 anos","18 anos","21 anos"],c:1},{q:"Ética reflete sobre:",o:["Prisão","Trânsito","Comportamento moral","Religião"],c:2},{q:"Violência na escola:",o:["Brincadeira","Bullying","Esporte","Debate"],c:1},{q:"ECA é o Estatuto da:",o:["Criança e Adolescente","Cidadania","Empresa","Escola"],c:0},{q:"Direitos Humanos para:",o:["Ricos","Adultos","Todos","Nenhum"],c:2},{q:"Democracia (poder de):",o:["Militar","Rei","Povo","Dinheiro"],c:2},{q:"Se colocar no lugar:",o:["Apatia","Simpatia","Empatia","Antipatia"],c:2},{q:"Sustentabilidade:",o:["Dinheiro","Proteger futuras gerações","Tecnologia","Carne"],c:1},{q:"Resolver conflitos com:",o:["Grito","Diálogo","Força","Silêncio"],c:1},{q:"Integridade:",o:["Ter câmera","Ter polícia","Fazer o certo sem vigia","Ter prêmio"],c:2},{q:"Chefe do município:",o:["Governador","Presidente","Prefeito","Vereador"],c:2},{q:"Documento com foto/digital:",o:["CPF","RG","CNH","Título"],c:1},{q:"Saúde pública:",o:["ANS","Planos","SUS","CRAS"],c:2},{q:"Violência doméstica (lei):",o:["Áurea","Maria da Penha","Carolina","Rouanet"],c:1},{q:"Proativo:",o:["Esperar","Tomar iniciativa","Procrastinar","Reclamar"],c:1}],
+        "Eletivas":[{q:"Eletivas são do:",o:["Velho Ensino","Novo Ensino Médio","Técnico","Fundamental"],c:1},{q:"Objetivo das Eletivas:",o:["Substituir","Aprofundar interesses","Reduzir","Recreio"],c:1},{q:"Projeto de Vida foca em:",o:["Viagem","Metas/Futuro","Faculdade","Férias"],c:1},{q:"Aluno no Novo Ensino Médio é:",o:["Protagonista","Diretor","Professor","Inspetor"],c:0},{q:"Exemplo de Eletiva:",o:["Só ENEM","Robótica/Educação Financeira","Matemática","Nenhum"],c:1},{q:"Eletiva alinhada ao seu:",o:["Amigo","Horário","Projeto de Vida","Intervalo"],c:2},{q:"Disciplinas de aprofundamento:",o:["Itinerários Formativos","BNCC","Obrigatórias","Recreio"],c:0},{q:"Protagonismo Juvenil:",o:["Dependência","Rebeldia","Autonomia e responsabilidade","Fuga"],c:2},{q:"Evento final (projetos):",o:["Festa","Culminância","Feira","Prova"],c:1},{q:"Eletiva de Mídias:",o:["Milho","Vídeos/Podcasts","Culinária","Mecânica"],c:1},{q:"Projetos coletivos:",o:["Competição","Trabalho em equipe","Trabalho isolado","Silêncio"],c:1},{q:"O foco atual é nas:",o:["Competências e habilidades","Dúvidas","Cópias","Decorebas"],c:0},{q:"Educação Financeira lida com:",o:["Natureza","Dinheiro/Gastos","Esportes","Tecnologia"],c:1},{q:"BNCC:",o:["Base Nacional Comum Curricular","Banco","Base Nova","Boletim"],c:0},{q:"Escola Integral:",o:["Dormir","Engajar mais com oficinas","Ficar fora","Copiar"],c:1},{q:"Flexibilização Curricular:",o:["Escolher parte do estudo","Não estudar","Educação Física","Sem escolha"],c:0},{q:"Matérias obrigatórias:",o:["Itinerário","Formação Geral Básica","Optativas","Flexível"],c:1},{q:"Feira de Ciências estimula:",o:["Decoreba","Pesquisa e Resolução","Canto","Indiferença"],c:1},{q:"Metas constroem o seu:",o:["Projeto de Vida","Caderno","Boletim","Lazer"],c:0},{q:"Habilidades socioemocionais:",o:["Físicas","Cognitivas","Empatia/Resiliência","Financeiras"],c:2}]
+    };
+
+    let questoesAtuais = [];
+    let qIndex = 0;
+    let score = 0;
+    let timeLeft = 20;
+    let timerInterval;
+    let respostaCorretaTexto = "";
+
+    const menuContainer = document.getElementById('menu-buttons');
+    Object.keys(bancoOnline).forEach(materia => {
+        const b = document.createElement('button');
+        b.className = 'btn';
+        b.innerText = materia;
+        b.onclick = () => iniciarQuiz(materia);
+        menuContainer.appendChild(b);
+    });
+
+    function iniciarQuiz(materia) {
+        const nome = document.getElementById('player-name').value.trim();
+        if(nome.length < 1) return alert("Por favor, digite seu Nome/Turma.");
+
+        audioBg.volume = 0.2;
+        audioBg.play().catch(()=>{});
+
+        let moduloAtual = hologramaModulos[materia];
+        if(!moduloAtual) moduloAtual = hologramaPadrao; 
+
+        document.getElementById('hologram-container').innerHTML = moduloAtual.svg;
+        document.getElementById('dino-nome').innerText = moduloAtual.nome;
+
+        questoesAtuais = [...bancoOnline[materia]].sort(() => Math.random() - 0.5).slice(0, 20);
+        qIndex = 0;
+        score = 0;
+
+        const dinoBoard = document.getElementById('dino-grid');
+        dinoBoard.innerHTML = '';
+        for(let i = 0; i < 20; i++){
+            let p = document.createElement('div');
+            p.className = 'piece';
+            p.id = 'piece-' + i;
+            p.setAttribute('data-num', i + 1);
+            dinoBoard.appendChild(p);
+        }
+        
+        document.getElementById('dino-info').style.display = 'none';
+        document.getElementById('screen-start').classList.remove('active');
+        document.getElementById('screen-quiz').classList.add('active');
+        proximaQuestao();
+    }
+
+    function proximaQuestao() {
+        if(qIndex >= questoesAtuais.length) return finalizar();
+        
+        document.getElementById('progress-text').innerText = (qIndex + 1) + "/20";
+        const q = questoesAtuais[qIndex];
+        document.getElementById('question-text').innerText = `${qIndex + 1}) ${q.q}`;
+        
+        respostaCorretaTexto = q.o[q.c];
+        let opcoesEmbaralhadas = [...q.o].sort(() => Math.random() - 0.5);
+        
+        const container = document.getElementById('options-container');
+        container.innerHTML = "";
+        
+        opcoesEmbaralhadas.forEach((opt) => {
+            const btn = document.createElement("button");
+            btn.className = "btn";
+            btn.innerText = opt;
+            btn.onclick = () => verificar(opt, btn);
+            container.appendChild(btn);
+        });
+        
+        resetTimer();
+    }
+
+    function verificar(opcaoEscolhida, btn) {
+        clearInterval(timerInterval);
+        const botoes = document.querySelectorAll('#options-container .btn');
+        botoes.forEach(b => b.disabled = true);
+
+        if(opcaoEscolhida === respostaCorretaTexto) {
+            btn.classList.add('correct');
+            audioCorrect.currentTime = 0; audioCorrect.play().catch(()=>{});
+            
+            let piece = document.getElementById('piece-' + score);
+            if(piece) piece.classList.add('revealed');
+            score++;
+        } else {
+            btn.classList.add('wrong');
+            audioWrong.currentTime = 0; audioWrong.play().catch(()=>{});
+        }
+        
+        setTimeout(() => { qIndex++; proximaQuestao(); }, 1400);
+    }
+
+    function resetTimer() {
+        clearInterval(timerInterval);
+        timeLeft = 20;
+        document.getElementById('timer-text').innerText = timeLeft + "s";
+        timerInterval = setInterval(() => {
+            timeLeft--;
+            document.getElementById('timer-text').innerText = timeLeft + "s";
+            if(timeLeft <= 0) {
+                audioWrong.currentTime = 0; audioWrong.play().catch(()=>{});
+                clearInterval(timerInterval);
+                qIndex++;
+                proximaQuestao();
+            }
+        }, 1000);
+    }
+
+    function finalizar() {
+        document.getElementById('screen-quiz').classList.remove('active');
+        document.getElementById('screen-result').classList.add('active');
+        document.getElementById('score-display').innerText = `${score}/20`;
+
+        audioBg.pause();
+        audioBg.currentTime = 0;
+
+        if(score === 20) {
+            audioDino.currentTime = 0; audioDino.play().catch(()=>{});
+            document.getElementById('dino-info').style.display = 'block';
+        }
+    }
+
+    function voltarAoMenu() {
+        clearInterval(timerInterval);
+        audioBg.pause();
+        audioBg.currentTime = 0;
+        document.getElementById('screen-quiz').classList.remove('active');
+        document.getElementById('screen-result').classList.remove('active');
+        document.getElementById('screen-start').classList.add('active');
+    }
+</script>
+</body>
+</html>
